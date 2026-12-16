@@ -6,6 +6,8 @@ using AgOpenWeb.Models;
 using AgOpenWeb.Models.Base;
 using AgOpenWeb.Models.Sections;
 using AgOpenWeb.Models.State;
+using AgOpenWeb.Services.Interfaces;
+using AgOpenWeb.Services.Logging;
 using NSubstitute;
 
 namespace AgOpenWeb.ViewModels.Tests;
@@ -18,6 +20,24 @@ namespace AgOpenWeb.ViewModels.Tests;
 [TestFixture]
 public class PipelineInputPushTests
 {
+    [Test, NonParallelizable]
+    public void CycleResult_RecordsLatestSteeringFeedback()
+    {
+        var builder = new MainViewModelBuilder();
+        builder.AutoSteerService.LastSteerFeedback.Returns(
+            new SteerFeedbackSample(new SteerModuleData(4.5, 0, 0, false, false, false, false, 80),
+                Environment.TickCount64));
+        var vm = builder.Build();
+
+        vm.ApplyGpsCycleResult(new GpsCycleResult());
+
+        var lines = GpsDataRecorder.Instance.ExportCsv().Split('\n', StringSplitOptions.RemoveEmptyEntries);
+        var header = lines[0].TrimEnd('\r').Split(',');
+        var row = lines[^1].TrimEnd('\r').Split(',');
+        Assert.That(row[Array.IndexOf(header, "actual_steer_deg")], Is.EqualTo("4.50"));
+        Assert.That(row[Array.IndexOf(header, "pwm_magnitude")], Is.EqualTo("80"));
+    }
+
     [Test]
     public void CycleResult_WritesTheRollMirror()
     {

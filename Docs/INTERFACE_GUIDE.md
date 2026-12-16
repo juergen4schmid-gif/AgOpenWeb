@@ -70,6 +70,34 @@ configuration — none of these steer the machine.
     area, GPS offset fix.
 15. **Network IO** — NTRIP (RTK corrections) settings and module network/IP status.
 
+### Recording steering performance
+
+The debug recorder retains the latest 3,000 GPS cycles in memory (about five minutes at
+10 Hz; less at higher rates). To capture a test, open **File / Application Menu → Bug Report
+Dump** immediately after the maneuver. The snapshot is taken when the panel opens. Choose
+**Create Bug Report**, then **Download**; no report needs to be sent. The ZIP contains
+`gps_data_log.csv` and a configuration snapshot. Repeat for longer tests. Dumps may contain
+field positions, settings and other private information; review them before sharing.
+
+The CSV includes UTC time, XTE (metres), fused heading and roll (degrees), speed (m/s),
+guidance steering angle (degrees), GPS fix, guidance/autosteer state, and U-turn state.
+`actual_steer_deg` and `pwm_magnitude` come from the latest parsed PGN 253, sampled when
+the GPS result is applied; `feedback_age_ms` is its age at that time. Blank feedback fields
+mean no valid packet has been parsed, not zero. Large ages indicate stale feedback.
+`steer_not_steering` is the module's raw not-steering flag; `vwas_fusion` indicates virtual
+WAS fusion. `deadzone` and `free_drive` describe the state at sampling time. The
+`steer_angle` column is the guidance output, not necessarily the actual PGN 254 command:
+deadzone, free drive, timing, and disengagement can change what is sent. GPS and feedback
+are asynchronous, and the sample is not a high-rate actuator trace. HDOP and correction
+age are blank for sentence types that do not report them. Configuration is captured at dump time, so record
+when settings change or take separate dumps for each setting.
+
+For comparison, use similar speed, fix quality, terrain, and straight or curved track.
+Evaluate signed XTE bias, RMS and 95th-percentile absolute XTE, recovery overshoot and
+settling time, oscillation, and set-versus-actual steering error/lag. Do not infer actuator
+delay from stale feedback or assume that a guidance output was necessarily sent. Test only
+in a safe area with an operator ready to disengage.
+
 ### Inside the Screen &amp; Alerts panel
 
 Each row is an on/off switch:

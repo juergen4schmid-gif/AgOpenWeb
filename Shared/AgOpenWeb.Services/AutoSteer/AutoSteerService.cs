@@ -255,11 +255,19 @@ public class AutoSteerService : IAutoSteerService
 
     // Latest module data - updated from PGN 253/250
     private SteerModuleData _lastSteerData;
+    private readonly object _steerFeedbackLock = new();
+    private SteerFeedbackSample? _lastSteerFeedback;
     private SensorModuleData _lastSensorData;
     private double _sensorPercent;
 
     /// <summary>Latest steer data from module (PGN 253).</summary>
     public SteerModuleData LastSteerData => _lastSteerData;
+
+    /// <inheritdoc/>
+    public SteerFeedbackSample? LastSteerFeedback
+    {
+        get { lock (_steerFeedbackLock) return _lastSteerFeedback; }
+    }
 
     // Roll from the steer module's IMU (PGN 253) or an external IMU (PGN 211), calibrated
     // (invert, zero), for fixes whose GPS sentence carries no roll: AgOpenGPS ahrs.imuRoll
@@ -391,6 +399,8 @@ public class AutoSteerService : IAutoSteerService
             _lastSteerData.RemoteButtonPressed != steerData.RemoteButtonPressed;
 
         _lastSteerData = steerData;
+        lock (_steerFeedbackLock)
+            _lastSteerFeedback = new SteerFeedbackSample(steerData, Environment.TickCount64);
 
         // Update vehicle state with actual angle from WAS
         _state.ActualSteerAngle = steerData.ActualSteerAngle;

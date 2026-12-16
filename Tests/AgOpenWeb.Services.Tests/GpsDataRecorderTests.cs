@@ -5,9 +5,11 @@
 using System;
 using System.Globalization;
 using System.Linq;
+using AgOpenWeb.Models;
 using AgOpenWeb.Models.Base;
 using AgOpenWeb.Models.Pipeline;
 using AgOpenWeb.Models.State;
+using AgOpenWeb.Services.Interfaces;
 using AgOpenWeb.Services.Logging;
 
 namespace AgOpenWeb.Services.Tests;
@@ -213,17 +215,15 @@ public class GpsDataRecorderTests
         var row = LastDataLineFields(rec);
         Assert.Multiple(() =>
         {
-            Assert.That(header[^6..^1], Is.EqualTo(new[] { "sentence", "sentence_heading", "imu_valid", "reverse", "dual_missing" }));
+            Assert.That(header[27..32], Is.EqualTo(new[] { "sentence", "sentence_heading", "imu_valid", "reverse", "dual_missing" }));
             Assert.That(header[26], Is.EqualTo("anti_tangent_guard_fired"), "existing columns keep their positions");
             Assert.That(row.Length, Is.EqualTo(header.Length));
-            Assert.That(row[^6..^1], Is.EqualTo(new[] { "PAOGI", "50.25", "0", "1", "0" }));
+            Assert.That(row[27..32], Is.EqualTo(new[] { "PAOGI", "50.25", "0", "1", "0" }));
         });
     }
 
-    /// <summary>The receiver's differential age is the last column: it shows, beside the fix
-    /// quality, whether corrections were reaching the receiver (RTCM forwarding plan).</summary>
     [Test]
-    public void Differential_age_is_the_last_column()
+    public void Differential_age_keeps_its_column()
     {
         var rec = new GpsDataRecorder();
         rec.Record(MakeResult(0, 0, 0, null) with { DifferentialAge = 2.46 });
@@ -232,9 +232,55 @@ public class GpsDataRecorderTests
         var row = LastDataLineFields(rec);
         Assert.Multiple(() =>
         {
-            Assert.That(header[^1], Is.EqualTo("diff_age"));
-            Assert.That(row[^1], Is.EqualTo("2.5"));
+            Assert.That(header[32], Is.EqualTo("diff_age"));
+            Assert.That(row[32], Is.EqualTo("2.5"));
         });
+    }
+
+    [Test]
+    public void Steering_feedback_and_quality_are_recorded_with_freshness()
+    {
+        var rec = new GpsDataRecorder();
+        var result = MakeResult(0, 0, 0, null) with
+        {
+            GpsValid = true, SatelliteCount = 18, Hdop = 0.65
+        };
+        var module = new SteerModuleData(-3.25, 0, 0, false, true, false, true, 123);
+        rec.Record(result, new SteerFeedbackSample(module, Environment.TickCount64 - 1500),
+            inDeadZone: true);
+
+        var lines = rec.ExportCsv().Split('\n', StringSplitOptions.RemoveEmptyEntries);
+        var header = lines[0].TrimEnd('\r').Split(',');
+        var row = LastDataLineFields(rec);
+        string Field(string name) => row[Array.IndexOf(header, name)];
+        Assert.Multiple(() =>
+        {
+            Assert.That(row.Length, Is.EqualTo(header.Length));
+            Assert.That(DateTime.Parse(Field("timestamp_utc"), CultureInfo.InvariantCulture,
+                DateTimeStyles.RoundtripKind).Kind, Is.EqualTo(DateTimeKind.Utc));
+            Assert.That(Field("gps_valid"), Is.EqualTo("1"));
+            Assert.That(Field("satellites"), Is.EqualTo("18"));
+            Assert.That(Field("hdop"), Is.EqualTo("0.65"));
+            Assert.That(Field("actual_steer_deg"), Is.EqualTo("-3.25"));
+            Assert.That(long.Parse(Field("feedback_age_ms"), CultureInfo.InvariantCulture), Is.GreaterThanOrEqualTo(1500));
+            Assert.That(Field("pwm_magnitude"), Is.EqualTo("123"));
+            Assert.That(Field("steer_not_steering"), Is.EqualTo("1"));
+            Assert.That(Field("vwas_fusion"), Is.EqualTo("1"));
+            Assert.That(Field("deadzone"), Is.EqualTo("1"));
+            Assert.That(Field("free_drive"), Is.EqualTo("0"));
+        });
+    }
+
+    [Test]
+    public void Missing_feedback_and_unreported_hdop_are_blank()
+    {
+        var rec = new GpsDataRecorder();
+        rec.Record(MakeResult(0, 0, 0, null) with { SentenceType = GpsSentenceType.Ksxt });
+        var header = rec.ExportCsv().Split('\n')[0].TrimEnd('\r').Split(',');
+        var row = LastDataLineFields(rec);
+        foreach (var column in new[] { "hdop", "diff_age", "actual_steer_deg", "feedback_age_ms",
+                     "pwm_magnitude", "steer_not_steering", "vwas_fusion" })
+            Assert.That(row[Array.IndexOf(header, column)], Is.Empty, column);
     }
 
     [Test]

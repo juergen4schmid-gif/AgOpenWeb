@@ -44,6 +44,9 @@ public class DebugDumpContentTests
         store.Connections.DualSwitchSpeed = 1.2;
         store.Ahrs.IsRollInvert = true;
         store.AutoSteer.CountsPerDegree = 142;
+        store.Guidance.IsPurePursuit = false;
+        store.Guidance.GoalPointLookAheadMult = 2.3;
+        store.Guidance.PurePursuitIntegralGain = 0.2;
 
         var files = MakeDump(new AppSettings(), store);
         using var cfg = JsonDocument.Parse(files["configuration.json"]);
@@ -57,6 +60,9 @@ public class DebugDumpContentTests
             Assert.That(gps.GetProperty("DualSwitchSpeed").GetDouble(), Is.EqualTo(1.2));
             Assert.That(cfg.RootElement.GetProperty("Ahrs").GetProperty("IsRollInvert").GetBoolean(), Is.True);
             Assert.That(cfg.RootElement.GetProperty("AutoSteer").GetProperty("CountsPerDegree").GetDouble(), Is.EqualTo(142));
+            Assert.That(cfg.RootElement.GetProperty("Guidance").GetProperty("IsPurePursuit").GetBoolean(), Is.False);
+            Assert.That(cfg.RootElement.GetProperty("Guidance").GetProperty("GoalPointLookAheadMult").GetDouble(), Is.EqualTo(2.3));
+            Assert.That(cfg.RootElement.GetProperty("Guidance").GetProperty("PurePursuitIntegralGain").GetDouble(), Is.EqualTo(0.2));
         });
     }
 

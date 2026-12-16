@@ -9,6 +9,7 @@ using System.Text;
 using AgOpenWeb.Models;
 using AgOpenWeb.Models.Base;
 using AgOpenWeb.Models.State;
+using AgOpenWeb.Services.Interfaces;
 
 namespace AgOpenWeb.Services.Logging;
 
@@ -49,7 +50,8 @@ public sealed class GpsDataRecorder
     /// <summary>
     /// Record one GPS cycle result. Called from ApplyGpsCycleResult on the UI thread.
     /// </summary>
-    public void Record(GpsCycleResult result)
+    public void Record(GpsCycleResult result, SteerFeedbackSample? feedback = null,
+        bool inDeadZone = false, bool inFreeDrive = false)
     {
         // Goal point comes off the Guidance snapshot. It's (0,0) on cycles
         // where guidance didn't publish — the recorder treats those as
@@ -97,7 +99,16 @@ public sealed class GpsDataRecorder
             ImuValid = result.ImuValid,
             IsReverse = result.IsReverse,
             IsDualHeadingMissing = result.IsDualHeadingMissing,
-            DifferentialAge = result.DifferentialAge,
+            DifferentialAge = result.SentenceType is GpsSentenceType.Ksxt or GpsSentenceType.Inspvax
+                ? null : result.DifferentialAge,
+            GpsValid = result.GpsValid,
+            SatelliteCount = result.SatelliteCount,
+            Hdop = result.SentenceType is GpsSentenceType.Ksxt or GpsSentenceType.Inspvax
+                ? null : result.Hdop,
+            Feedback = feedback?.Data,
+            FeedbackAgeMs = feedback.HasValue ? Environment.TickCount64 - feedback.Value.ReceivedAtMs : null,
+            InDeadZone = inDeadZone,
+            InFreeDrive = inFreeDrive,
         };
 
         lock (_lock)
@@ -135,7 +146,9 @@ public sealed class GpsDataRecorder
             // heading on PAOGI, IMU heading on PANDA), and the fusion's verdicts.
             "sentence,sentence_heading,imu_valid,reverse,dual_missing," +
             // Age of the RTK corrections as the receiver reports it (GGA field 13), seconds.
-            "diff_age");
+            "diff_age," +
+            "timestamp_utc,gps_valid,satellites,hdop,actual_steer_deg,feedback_age_ms," +
+            "pwm_magnitude,steer_not_steering,vwas_fusion,deadzone,free_drive");
 
         var ci = CultureInfo.InvariantCulture;
         foreach (var r in snapshot)
@@ -200,7 +213,18 @@ public sealed class GpsDataRecorder
             sb.Append(r.ImuValid ? "1" : "0"); sb.Append(',');
             sb.Append(r.IsReverse ? "1" : "0"); sb.Append(',');
             sb.Append(r.IsDualHeadingMissing ? "1" : "0"); sb.Append(',');
-            sb.AppendLine(r.DifferentialAge.ToString("F1", ci));
+            sb.Append(r.DifferentialAge?.ToString("F1", ci) ?? ""); sb.Append(',');
+            sb.Append(r.Timestamp.ToString("O", ci)); sb.Append(',');
+            sb.Append(r.GpsValid ? "1" : "0"); sb.Append(',');
+            sb.Append(r.SatelliteCount); sb.Append(',');
+            sb.Append(r.Hdop?.ToString("F2", ci) ?? ""); sb.Append(',');
+            sb.Append(r.Feedback?.ActualSteerAngle.ToString("F2", ci) ?? ""); sb.Append(',');
+            sb.Append(r.FeedbackAgeMs?.ToString(ci) ?? ""); sb.Append(',');
+            sb.Append(r.Feedback?.PwmDisplay.ToString(ci) ?? ""); sb.Append(',');
+            sb.Append(r.Feedback.HasValue ? (r.Feedback.Value.SteerSwitchActive ? "1" : "0") : ""); sb.Append(',');
+            sb.Append(r.Feedback.HasValue ? (r.Feedback.Value.VwasFusionActive ? "1" : "0") : ""); sb.Append(',');
+            sb.Append(r.InDeadZone ? "1" : "0"); sb.Append(',');
+            sb.AppendLine(r.InFreeDrive ? "1" : "0");
         }
 
         return sb.ToString();
@@ -248,6 +272,12 @@ public sealed class GpsDataRecorder
         public GpsSentenceType SentenceType;
         public double SentenceHeading;
         public bool ImuValid, IsReverse, IsDualHeadingMissing;
-        public double DifferentialAge;
+        public double? DifferentialAge;
+        public bool GpsValid;
+        public int SatelliteCount;
+        public double? Hdop;
+        public SteerModuleData? Feedback;
+        public long? FeedbackAgeMs;
+        public bool InDeadZone, InFreeDrive;
     }
 }

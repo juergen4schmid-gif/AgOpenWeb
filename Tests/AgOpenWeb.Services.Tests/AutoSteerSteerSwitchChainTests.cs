@@ -91,6 +91,20 @@ public class AutoSteerSteerSwitchChainTests
     }
 
     [Test]
+    public void Feedback_snapshot_only_changes_on_parseable_packets()
+    {
+        Assert.That(_service.LastSteerFeedback, Is.Null);
+        RaiseSteerDataPgn(BuildPgn253(-325, steerSwitch: true, workSwitchActive: false, pwm: 42));
+        var sample = _service.LastSteerFeedback;
+        Assert.That(sample, Is.Not.Null);
+        Assert.That(sample!.Value.Data.ActualSteerAngle, Is.EqualTo(-3.25));
+        Assert.That(sample.Value.Data.PwmDisplay, Is.EqualTo(42));
+        Assert.That(sample.Value.ReceivedAtMs, Is.LessThanOrEqualTo(Environment.TickCount64));
+        RaiseSteerDataPgn(new byte[1]);
+        Assert.That(_service.LastSteerFeedback, Is.EqualTo(sample));
+    }
+
+    [Test]
     public void Pgn253WithSteerSwitchBit_UpdatesLastSteerData()
     {
         // SteerSwitchActive on the parsed packet must flow into

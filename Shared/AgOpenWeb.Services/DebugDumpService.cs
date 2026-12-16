@@ -380,9 +380,17 @@ public class DebugDumpService
             },
             Guidance = new
             {
+                store.Guidance.IsPurePursuit,
                 store.Guidance.GoalPointLookAheadHold,
+                store.Guidance.GoalPointLookAheadMult,
+                store.Guidance.GoalPointAcquireFactor,
+                store.Guidance.MinLookAheadDistance,
+                store.Guidance.PurePursuitIntegralGain,
                 store.Guidance.StanleyHeadingErrorGain,
                 store.Guidance.StanleyDistanceErrorGain,
+                store.Guidance.StanleyIntegralGainAB,
+                store.Guidance.StanleyIntegralDistanceAwayTriggerAB,
+                store.Guidance.UTurnCompensation,
                 store.Guidance.UTurnRadius
             },
             // GPS / dual-antenna / heading settings (#157: a heading bug report had none of

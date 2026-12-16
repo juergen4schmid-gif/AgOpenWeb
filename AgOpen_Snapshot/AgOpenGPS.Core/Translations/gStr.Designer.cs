@@ -29,7 +29,7 @@ namespace AgOpenGPS.Core.Translations {
         private static global::System.Globalization.CultureInfo resourceCulture;
         
         [global::System.Diagnostics.CodeAnalysis.SuppressMessageAttribute("Microsoft.Performance", "CA1811:AvoidUncalledPrivateCode")]
-        internal gStr() {
+        public gStr() {
         }
         
         /// <summary>
@@ -259,9 +259,7 @@ namespace AgOpenGPS.Core.Translations {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Touch the buttons on the left side you want to appear in the Menu (The right side).
-        ///
-        ///The order you push them will be the order they appear on the menu from bottom up..
+        ///   Looks up a localized string similar to Touch the buttons on the left side you want to appear in the Menu (The right side).  The order you push them will be the order they appear on the menu from bottom up..
         /// </summary>
         public static string gsArrangeText {
             get {
@@ -2907,8 +2905,7 @@ namespace AgOpenGPS.Core.Translations {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Button - Push On. Push Off
-        ///Switch - Pushed On, Release Off.
+        ///   Looks up a localized string similar to Button - Push On. Push Off Switch - Pushed On, Release Off.
         /// </summary>
         public static string gsSteerDescription {
             get {
@@ -2998,13 +2995,7 @@ namespace AgOpenGPS.Core.Translations {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to AgOpenGPS is strictly educational software to learn about guidance systems, GPS sentences, and theoretical application of machine control.
-        ///
-        ///It is in no way to be used on real equipment in any circumstance. A simulator is provided to allow the student to safely experience machine guidance.
-        ///
-        ///There are no safety systems in the software and none are implied.
-        ///
-        ///USE AT OWN RISK..
+        ///   Looks up a localized string similar to AgOpenGPS is strictly educational software to learn about guidance systems, GPS sentences, and theoretical application of machine control.  It is in no way to be used on real equipment in any circumstance. A simulator is provided to allow the student to safely experience machine guidance.  There are no safety systems in the software and none are implied.  USE AT OWN RISK..
         /// </summary>
         public static string gsTermsThree {
             get {

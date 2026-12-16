@@ -35,8 +35,10 @@ public partial class MainViewModel
         long perfAgcT0 = perfAgc ? System.Diagnostics.Stopwatch.GetTimestamp() : 0;
         long perfAgcA0 = perfAgc ? GC.GetAllocatedBytesForCurrentThread() : 0;
 
-        // Record for debug dump (ring buffer, last 60 seconds at 10Hz)
-        AgOpenWeb.Services.Logging.GpsDataRecorder.Instance.Record(result);
+        // Record for debug dump (ring buffer, up to 3000 GPS cycles).
+        AgOpenWeb.Services.Logging.GpsDataRecorder.Instance.Record(
+            result, _autoSteerService.LastSteerFeedback, _autoSteerService.IsInDeadZone,
+            _autoSteerService.IsInFreeDriveMode);
 
         // Work / steer switch → section buttons (#106)
         UpdateModuleSwitches();

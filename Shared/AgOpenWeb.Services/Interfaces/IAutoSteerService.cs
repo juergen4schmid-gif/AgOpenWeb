@@ -217,6 +217,10 @@ public interface IAutoSteerService
     /// </summary>
     SteerModuleData LastSteerData { get; }
 
+    /// <summary>Latest successfully parsed PGN 253 and its monotonic receive time,
+    /// or null if none has been received.</summary>
+    SteerFeedbackSample? LastSteerFeedback { get; }
+
     /// <summary>
     /// Latest sensor data from module (PGN 250).
     /// Contains pressure/current sensor reading.
@@ -235,6 +239,9 @@ public interface IAutoSteerService
     /// </summary>
     VehicleStateSnapshot? LatestSnapshot { get; }
 }
+
+/// <summary>Steer module feedback with its Environment.TickCount64 receive time.</summary>
+public readonly record struct SteerFeedbackSample(SteerModuleData Data, long ReceivedAtMs);
 
 /// <summary>
 /// Snapshot of VehicleState for UI consumption.

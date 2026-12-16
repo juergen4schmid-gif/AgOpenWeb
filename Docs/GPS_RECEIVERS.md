@@ -136,6 +136,13 @@ Add `--to 192.168.5.255:9999` when the app runs on another host. `Tools/nmea-cap
 beside it records what the receiver prints, which is what a bug report or a new receiver
 family needs.
 
+On Windows, `Tools\start-gps-and-agopenweb.bat` starts the bridge and the Release desktop
+application together. It is configured for COM5 at 115200 baud; edit `GPS_PORT` and
+`GPS_BAUD` in the batch file if the receiver uses different settings. Install Python and
+pyserial first, build the desktop application in Release configuration, and leave the
+launcher window open. The bridge stops when AgOpenWeb closes. Check the bridge window and
+Network IO for GPS data; a running bridge alone does not establish a valid GPS fix.
+
 ### An AiO board
 
 Nothing to set up: the board builds `$PANDA` (with its IMU) or `$PAOGI` (dual antenna) and
